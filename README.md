@@ -393,10 +393,6 @@ Contas criadas: `recepcao@`, `gerente@` e `mecanico1@` a `mecanico3@torquegestao
 
 O access token possui validade padrão de 15 minutos. A renovação utiliza refresh tokens com validade de 7 dias e rotação.
 
-### Deploy com Vercel
-
-A Vercel não executa Java: ela entra como CDN dos estáticos e proxy para o backend Spring Boot. Veja o passo a passo em [DEPLOY_VERCEL.md](DEPLOY_VERCEL.md).
-
 > Nunca publique segredos reais, senhas de produção ou arquivos `.env` no repositório.
 
 ## 📁 Estrutura do projeto

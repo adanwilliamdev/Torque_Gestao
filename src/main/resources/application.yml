@@ -1,25 +1,6 @@
 server:
   port: ${PORT:8080}
   forward-headers-strategy: framework
-  # Encerra requisições em andamento antes de desligar (deploys sem erro 502)
-  shutdown: graceful
-  compression:
-    enabled: true
-    min-response-size: 1KB
-    mime-types: text/html,text/css,application/javascript,application/json
-  tomcat:
-    threads:
-      max: ${TOMCAT_MAX_THREADS:50}
-    # Atrás do proxy da Vercel o Host muda: redirects relativos evitam mandar o usuário para o domínio do backend
-    use-relative-redirects: true
-  servlet:
-    session:
-      timeout: ${SESSION_TIMEOUT:8h}
-      cookie:
-        http-only: true
-        same-site: lax
-        # true em produção (HTTPS)
-        secure: ${SESSION_COOKIE_SECURE:false}
 
 spring:
   application:
@@ -28,13 +9,6 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/torque}
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:postgres}
-    # Pool enxuto: bancos gerenciados (Neon, Supabase, Render) têm limite baixo de conexões
-    hikari:
-      maximum-pool-size: ${DB_POOL_SIZE:5}
-      minimum-idle: ${DB_POOL_MIN_IDLE:1}
-      connection-timeout: 10000
-      # Abaixo do corte de conexões ociosas dos provedores, evitando "connection closed"
-      max-lifetime: 600000
   jpa:
     open-in-view: false
     hibernate:
@@ -65,19 +39,11 @@ spring:
     default-property-inclusion: always
   thymeleaf:
     cache: ${THYMELEAF_CACHE:true}
-  web:
-    resources:
-      cache:
-        cachecontrol:
-          max-age: 1h
-          cache-public: true
 
 springdoc:
   api-docs:
-    enabled: ${SWAGGER_ENABLED:true}
     path: /api/openapi.json
   swagger-ui:
-    enabled: ${SWAGGER_ENABLED:true}
     path: /api/swagger-ui
 
 app:

@@ -1,7 +1,0 @@
-target
-.git
-.github
-.vercel
-node_modules
-public
-*.md
