@@ -1,0 +1,11 @@
+# A Vercel só precisa dos estáticos e do vercel.json; o código Java roda no backend.
+src/main/java
+src/test
+src/main/resources/templates
+src/main/resources/db
+pom.xml
+Dockerfile
+docker-compose.yml
+.github
+target
+*.md

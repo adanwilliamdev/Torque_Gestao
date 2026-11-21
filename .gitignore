@@ -5,3 +5,6 @@ target/
 *.iml
 .vscode/
 .DS_Store
+.vercel/
+public/
+node_modules/

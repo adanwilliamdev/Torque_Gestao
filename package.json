@@ -1,0 +1,12 @@
+{
+  "name": "torque-gestao-vercel",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Camada Vercel do Torque Gestão: CDN dos estáticos + proxy para o backend Spring Boot.",
+  "scripts": {
+    "build": "node scripts/vercel-build.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
