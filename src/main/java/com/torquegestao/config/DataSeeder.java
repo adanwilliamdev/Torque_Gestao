@@ -39,10 +39,6 @@ public class DataSeeder implements ApplicationRunner {
         String password = seed.getAdminPassword();
         boolean blank = password == null || password.isBlank();
         boolean weak = AppProperties.DEFAULT_ADMIN_PASSWORD.equals(password);
-        if (props.isProduction() && (blank || weak)) {
-            log.warn("Seed do administrador ignorado: defina SEED_ADMIN_PASSWORD (forte) em produção.");
-            return;
-        }
         if (users.existsByEmail(seed.getAdminEmail())) {
             log.info("Usuário admin já existe, pulando seed.");
             return;
@@ -53,11 +49,11 @@ public class DataSeeder implements ApplicationRunner {
         authService.createUser("Administrador", seed.getAdminEmail(), password, Role.ADMIN);
         log.info("Usuário admin criado: {}", seed.getAdminEmail());
         if (blank) {
-            // Única vez em que a senha aparece; fora de produção, apenas para o primeiro acesso.
+            // Única vez em que a senha aparece, apenas para o primeiro acesso.
             log.warn("Senha inicial gerada para {}: {}  (troque após o primeiro acesso)",
                     seed.getAdminEmail(), password);
         } else if (weak) {
-            log.warn("Senha fraca em uso — defina SEED_ADMIN_PASSWORD fora de desenvolvimento.");
+            log.warn("Senha fraca em uso — defina SEED_ADMIN_PASSWORD com um valor forte.");
         }
     }
 

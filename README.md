@@ -7,9 +7,6 @@
 </p>
 
 <p align="center">
-  <a href="https://torque-gestao.onrender.com">
-    <img src="https://img.shields.io/badge/🚀_DEMO-Experimente_o_sistema-16A34A?style=flat" alt="Acessar demonstração">
-  </a>
   <a href="https://github.com/adanwilliamdev/torque-gestao">
     <img src="https://img.shields.io/badge/GitHub-Código-f8fafc?style=flat&logo=github&logoColor=181717" alt="Código-fonte">
   </a>
@@ -20,27 +17,9 @@
   <img src="https://img.shields.io/badge/Spring_Boot-3.3-6DB33F?style=flat&logo=springboot&logoColor=white" alt="Spring Boot">
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat&logo=postgresql&logoColor=white" alt="PostgreSQL">
   <img src="https://img.shields.io/badge/Redis-Optional-DC382D?style=flat&logo=redis&logoColor=white" alt="Redis">
-  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat&logo=docker&logoColor=white" alt="Docker">
 </p>
 
 ---
-
-## 🌐 Demonstração online
-
-**Explore o sistema em funcionamento sem precisar instalar nada.**
-
-<p align="center">
-  <a href="https://torque-gestao.onrender.com">
-    <img src="https://img.shields.io/badge/ACESSAR_DEMO-Torque_Gestão-16A34A?style=flat&logo=googlechrome&logoColor=white" alt="Acessar Torque Gestão">
-  </a>
-</p>
-
-| Credencial | Acesso |
-|---|---|
-| **E-mail** | `demo@torquegestao.com` |
-| **Senha** | `torque@gestao2026!` |
-
-> **Atenção:** utilize a conta de demonstração para explorar as funcionalidades. Os dados podem ser compartilhados com outros visitantes e sofrer alterações. O ambiente pode apresentar demora na primeira abertura devido à hospedagem.
 
 ## 📌 Sobre o projeto
 
@@ -52,7 +31,7 @@ O sistema implementa fluxos controlados para ordens de serviço, aprovação de 
 
 Na camada de segurança, utiliza Spring Security, controle de acesso por perfil, proteção CSRF na interface web e autenticação JWT com refresh tokens rotativos na API REST.
 
-O projeto foi desenvolvido para demonstrar conhecimentos práticos em **desenvolvimento backend, arquitetura em camadas, APIs REST, segurança, persistência relacional, transações, testes automatizados e conteinerização**.
+O projeto foi desenvolvido para demonstrar conhecimentos práticos em **desenvolvimento backend, arquitetura em camadas, APIs REST, segurança, persistência relacional, transações e testes automatizados**.
 
 ## ✨ Funcionalidades
 
@@ -67,7 +46,6 @@ O projeto foi desenvolvido para demonstrar conhecimentos práticos em **desenvol
 - 🔐 **Controle de acesso:** permissões específicas para administradores, gerentes, recepcionistas e mecânicos.
 - 🛡️ **Segurança:** sessões protegidas por CSRF e API com JWT e refresh tokens rotativos.
 - 📚 **Documentação da API:** especificação OpenAPI e interface Swagger UI.
-- 🐳 **Docker Compose:** ambiente conteinerizado para simplificar a execução.
 
 ## 🛠️ Stack tecnológica
 
@@ -86,7 +64,7 @@ O projeto foi desenvolvido para demonstrar conhecimentos práticos em **desenvol
 | Build | Maven |
 | Testes unitários | JUnit 5 e Mockito |
 | Testes de integração | Testcontainers |
-| Infraestrutura | Docker e Docker Compose |
+| Infraestrutura local | Docker Compose (PostgreSQL e Redis) |
 
 ## 🏗️ Arquitetura
 
@@ -304,7 +282,7 @@ A aplicação possui testes unitários e de integração para validar regras de 
 
 Após executar `mvn verify`, o relatório de cobertura fica disponível em `target/site/jacoco/index.html`.
 
-O workflow de CI em `.github/workflows/ci.yml` executa `mvn verify` e a construção da imagem Docker em pushes e pull requests.
+O workflow de CI em `.github/workflows/ci.yml` executa `mvn verify` em pushes e pull requests.
 
 ## 🚀 Como executar localmente
 
@@ -312,11 +290,10 @@ O workflow de CI em `.github/workflows/ci.yml` executa `mvn verify` e a constru�
 
 - JDK 21.
 - Maven 3.9 ou superior.
-- Docker e Docker Compose para execução conteinerizada.
-- PostgreSQL 16 para execução local sem Docker.
-- Redis opcional.
+- Docker e Docker Compose (para subir o PostgreSQL e o Redis locais e para os testes de integração).
+- Alternativamente, PostgreSQL 16 instalado localmente. Redis é opcional.
 
-### Opção 1: Docker Compose
+### Passo a passo
 
 Clone o repositório:
 
@@ -325,10 +302,16 @@ git clone https://github.com/adanwilliamdev/torque-gestao.git
 cd torque-gestao
 ```
 
+Suba o PostgreSQL e o Redis:
+
+```bash
+docker compose up -d
+```
+
 Inicie a aplicação:
 
 ```bash
-docker compose up --build
+mvn spring-boot:run
 ```
 
 Acesse:
@@ -337,29 +320,14 @@ Acesse:
 http://localhost:8080
 ```
 
+O Flyway aplica automaticamente as migrações durante a inicialização. Sem Docker, crie o banco manualmente (`createdb torque`) e ajuste as variáveis de ambiente conforme o `.env.example`.
+
 Na primeira inicialização, a aplicação cria um administrador inicial conforme as configurações de ambiente.
 
-- Sem `SEED_ADMIN_PASSWORD`, uma senha aleatória é gerada e exibida uma única vez nos logs, em ambientes que permitem essa inicialização.
-- Para definir a senha inicial, configure `SEED_ADMIN_PASSWORD` antes de iniciar os serviços.
-- Em produção, o sistema exige uma senha inicial forte e rejeita o segredo JWT de exemplo.
+- Sem `SEED_ADMIN_PASSWORD`, uma senha aleatória é gerada e exibida uma única vez nos logs.
+- Para definir a senha inicial, configure `SEED_ADMIN_PASSWORD` antes de iniciar a aplicação.
 
 Consulte os arquivos `.env.example` e `docker-compose.yml` para conhecer as configurações disponíveis.
-
-### Opção 2: execução local
-
-Crie o banco de dados PostgreSQL:
-
-```bash
-createdb torque
-```
-
-Configure as variáveis de ambiente conforme `.env.example` e execute:
-
-```bash
-mvn spring-boot:run
-```
-
-O Flyway aplica automaticamente as migrações durante a inicialização.
 
 ## ⚙️ Configuração por variáveis de ambiente
 
@@ -374,7 +342,6 @@ As configurações podem ser ajustadas sem alterar o código-fonte.
 | `REDIS_PORT` | `6379` | Porta do Redis. |
 | `JWT_SECRET` | Placeholder apenas para desenvolvimento | Segredo de assinatura dos tokens. |
 | `JWT_EXPIRATION_MS` | `900000` | Validade do access token, em milissegundos. |
-| `ENVIRONMENT` | `development` | Ambiente de execução. |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:8080` | Origens autorizadas para a API. |
 | `SEED_ADMIN_EMAIL` | `admin@torquegestao.com` | E-mail do administrador inicial. |
 | `SEED_ADMIN_PASSWORD` | Vazio | Senha inicial do administrador. |
@@ -383,17 +350,17 @@ As configurações podem ser ajustadas sem alterar o código-fonte.
 | `APP_TIMEZONE` | `America/Sao_Paulo` | Fuso horário da aplicação. |
 | `BUDGET_EXPIRATION_INTERVAL` | `PT15M` | Intervalo (ISO-8601) da rotina que expira orçamentos vencidos. |
 
-Em produção, configure `ENVIRONMENT=production`, utilize um `JWT_SECRET` forte com pelo menos 32 caracteres e defina uma senha inicial segura quando o seed do administrador for necessário.
+O `JWT_SECRET` precisa ter pelo menos 32 bytes; o valor padrão serve apenas para desenvolvimento local.
 
 ### Dados de demonstração
 
-Com `SEED_DEMO_DATA=true`, a primeira inicialização cria 12 clientes, 16 veículos, 17 peças (3 com estoque baixo), 4 mecânicos e 25 ordens de serviço em todos os estados do fluxo (criada, em diagnóstico, orçamento pendente/expirado/recusado, aprovada, em execução, finalizada com pagamento pendente/parcial/quitado e cancelada). Tudo é criado pelos serviços da aplicação, então estoque, histórico de status e pagamentos seguem as regras reais; apenas as datas são recuadas para dar movimento ao dashboard. O seed só roda se ainda não houver clientes e usa semente fixa (resultado reproduzível). Para recomeçar: `docker compose down -v` e suba novamente.
+Com `SEED_DEMO_DATA=true`, a primeira inicialização cria 12 clientes, 16 veículos, 17 peças (3 com estoque baixo), 4 mecânicos e 25 ordens de serviço em todos os estados do fluxo (criada, em diagnóstico, orçamento pendente/expirado/recusado, aprovada, em execução, finalizada com pagamento pendente/parcial/quitado e cancelada). Tudo é criado pelos serviços da aplicação, então estoque, histórico de status e pagamentos seguem as regras reais; apenas as datas são recuadas para dar movimento ao dashboard. O seed só roda se ainda não houver clientes e usa semente fixa (resultado reproduzível). Para recomeçar: `docker compose down -v`, suba novamente com `docker compose up -d` e reinicie a aplicação.
 
 Contas criadas: `recepcao@`, `gerente@` e `mecanico1@` a `mecanico3@torquegestao.com`.
 
 O access token possui validade padrão de 15 minutos. A renovação utiliza refresh tokens com validade de 7 dias e rotação.
 
-> Nunca publique segredos reais, senhas de produção ou arquivos `.env` no repositório.
+> Nunca publique segredos reais ou arquivos `.env` no repositório.
 
 ## 📁 Estrutura do projeto
 
@@ -420,8 +387,7 @@ torque-gestao/
 │   │       └── static/      # CSS e JavaScript
 │   └── test/                 # Testes unitários e integração
 ├── .env.example
-├── Dockerfile
-├── docker-compose.yml
+├── docker-compose.yml   # PostgreSQL e Redis para desenvolvimento
 └── pom.xml
 ```
 
@@ -439,7 +405,7 @@ O desenvolvimento do Torque Gestão teve como foco a aplicação prática de:
 - Transações e consistência entre operações relacionadas.
 - Controle de concorrência e integridade de estoque.
 - Testes unitários, testes de integração e cobertura automatizada.
-- Conteinerização e configuração por variáveis de ambiente.
+- Configuração por variáveis de ambiente.
 - Integração contínua com GitHub Actions.
 
 ## 👨‍💻 Desenvolvido por

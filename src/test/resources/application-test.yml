@@ -6,7 +6,6 @@ spring:
   thymeleaf:
     cache: false
 app:
-  environment: test
   jwt:
     secret: segredo-de-teste-com-mais-de-32-caracteres-ok
   login-rate-limit-attempts: 5

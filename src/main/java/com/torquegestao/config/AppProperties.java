@@ -14,12 +14,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "app")
 public class AppProperties {
 
-    public static final String PLACEHOLDER_JWT_SECRET =
-            "troque-este-segredo-em-producao-para-uma-string-longa-e-aleatoria";
-    /** Senha fraca conhecida: recusada em produção. */
+    /** Segredo padrão, apenas para desenvolvimento local. */
+    public static final String DEFAULT_JWT_SECRET = "torque-dev-jwt-secret-apenas-para-desenvolvimento-local";
+    /** Senha fraca conhecida: gera um aviso no log. */
     public static final String DEFAULT_ADMIN_PASSWORD = "admin123";
 
-    private String environment = "development";
     private String timezone = "America/Sao_Paulo";
     private Jwt jwt = new Jwt();
     private String corsAllowedOrigins = "http://localhost:8080";
@@ -31,7 +30,7 @@ public class AppProperties {
     @Getter
     @Setter
     public static class Jwt {
-        private String secret = PLACEHOLDER_JWT_SECRET;
+        private String secret = DEFAULT_JWT_SECRET;
         private long expirationMs = 900_000L; // 15 min; renovação via refresh token
         private int refreshTokenDays = 7;
     }
@@ -41,7 +40,7 @@ public class AppProperties {
     public static class Seed {
         private boolean enabled = true;
         private String adminEmail = "admin@torquegestao.com";
-        /** Vazio = gera uma senha aleatória (só fora de produção) e a exibe uma única vez no log. */
+        /** Vazio = gera uma senha aleatória e a exibe uma única vez no log. */
         private String adminPassword = "";
         /** Popula dados fictícios (clientes, veículos, peças, OS, orçamentos, pagamentos). Desligado por padrão. */
         private boolean demoData = false;
@@ -51,18 +50,9 @@ public class AppProperties {
 
     @PostConstruct
     void validate() {
-        if (isProduction()
-                && (PLACEHOLDER_JWT_SECRET.equals(jwt.getSecret()) || jwt.getSecret().length() < 32)) {
-            throw new IllegalStateException(
-                    "JWT_SECRET precisa ser definido com um valor forte (32+ caracteres) em produção");
-        }
         if (jwt.getSecret().getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 32) {
             throw new IllegalStateException("JWT_SECRET precisa ter pelo menos 32 bytes");
         }
-    }
-
-    public boolean isProduction() {
-        return "production".equalsIgnoreCase(environment);
     }
 
     public ZoneId zoneId() {

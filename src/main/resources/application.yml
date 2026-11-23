@@ -1,7 +1,3 @@
-server:
-  port: ${PORT:8080}
-  forward-headers-strategy: framework
-
 spring:
   application:
     name: torque-gestao
@@ -47,10 +43,9 @@ springdoc:
     path: /api/swagger-ui
 
 app:
-  environment: ${ENVIRONMENT:development}
   timezone: ${APP_TIMEZONE:America/Sao_Paulo}
   jwt:
-    secret: ${JWT_SECRET:troque-este-segredo-em-producao-para-uma-string-longa-e-aleatoria}
+    secret: ${JWT_SECRET:torque-dev-jwt-secret-apenas-para-desenvolvimento-local}
     expiration-ms: ${JWT_EXPIRATION_MS:900000}
     refresh-token-days: ${REFRESH_TOKEN_DAYS:7}
   cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8080}

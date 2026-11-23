@@ -211,10 +211,6 @@ public class DemoDataSeeder implements ApplicationRunner {
         }
         String password = seed.getDemoPassword();
         boolean blank = password == null || password.isBlank();
-        if (props.isProduction() && (blank || AppProperties.DEFAULT_ADMIN_PASSWORD.equals(password))) {
-            log.warn("Dados de demonstração ignorados: defina SEED_DEMO_PASSWORD (forte) em produção.");
-            return;
-        }
         if (clientRepository.count() > 0) {
             log.info("Já existem clientes cadastrados, pulando dados de demonstração.");
             return;
