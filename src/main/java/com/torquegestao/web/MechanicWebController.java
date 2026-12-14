@@ -4,6 +4,7 @@ import com.torquegestao.dto.MechanicResponse;
 import com.torquegestao.exception.AppException;
 import com.torquegestao.security.Access;
 import com.torquegestao.service.MechanicService;
+import com.torquegestao.service.UserService;
 import com.torquegestao.web.form.MechanicForm;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -24,9 +25,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class MechanicWebController {
 
     private final MechanicService mechanics;
+    private final UserService users;
 
-    public MechanicWebController(MechanicService mechanics) {
+    public MechanicWebController(MechanicService mechanics, UserService users) {
         this.mechanics = mechanics;
+        this.users = users;
     }
 
     @GetMapping
@@ -108,7 +111,9 @@ public class MechanicWebController {
         return "redirect:/mechanics";
     }
 
-    private static String formView(Model model, UUID id) {
+    private String formView(Model model, UUID id) {
+        UUID currentUserId = model.getAttribute("form") instanceof MechanicForm f ? f.getUserId() : null;
+        model.addAttribute("linkableUsers", users.linkableMechanicUsers(currentUserId));
         model.addAttribute("editingId", id);
         return "mechanics/form";
     }
