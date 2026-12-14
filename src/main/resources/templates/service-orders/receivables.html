@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: layout('A receber', ~{::main})}">
+<body>
+<main class="space">
+  <div class="page-header">
+    <div>
+      <h1>Contas a receber</h1>
+      <p>Ordens finalizadas com saldo em aberto, das mais antigas para as mais recentes</p>
+    </div>
+  </div>
+
+  <div class="totals">
+    <div class="card box"><span class="muted">Total em aberto</span><b th:text="${@fmt.currency(receivableTotal)}">R$ 0,00</b></div>
+    <div class="card box"><span class="muted">Ordens com saldo</span><b th:text="${totalElements}">0</b></div>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>OS</th><th>Cliente</th><th>Veículo</th><th>Finalizada em</th><th class="num">Total</th><th class="num">Recebido</th><th class="num">Saldo</th><th>Situação</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr th:each="o : ${orders}">
+            <td><span class="code-pill" th:text="${o.orderNumber()}">OS</span></td>
+            <td class="strong" th:text="${o.clientName()}">Cliente</td>
+            <td th:text="${o.vehicleInfo()}">Veículo</td>
+            <td th:text="${@fmt.date(o.completedAt())}">01/01/2026</td>
+            <td class="num mono" th:text="${@fmt.currency(o.totalAmount())}">R$ 0,00</td>
+            <td class="num mono" th:text="${@fmt.currency(o.paidAmount())}">R$ 0,00</td>
+            <td class="num mono strong" th:text="${@fmt.currency(o.balanceAmount())}">R$ 0,00</td>
+            <td><span class="badge" th:classappend="${@fmt.paymentTone(o.paymentStatus())}" th:text="${o.paymentStatus().label}">Pendente</span></td>
+            <td><a class="btn sm secondary" th:href="@{/service-orders/{id}/billing(id=${o.id()})}">Receber</a></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(orders)}">
+            <td colspan="9" style="padding: 0; border: none;">
+              <div class="empty-state">
+                <h3>Nenhuma conta a receber</h3>
+                <p>Todas as ordens finalizadas estão quitadas.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="muted" th:if="${totalElements > #lists.size(orders)}">
+    Exibindo as <span th:text="${#lists.size(orders)}">100</span> mais antigas de <span th:text="${totalElements}">0</span>.
+  </p>
+</main>
+</body>
+</html>
