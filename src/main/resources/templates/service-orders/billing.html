@@ -10,7 +10,10 @@
       <p><span th:text="${order.clientName()}">Cliente</span> · <span th:text="${order.vehicleInfo()}">Veículo</span>
         · <span class="badge" th:classappend="${@fmt.orderTone(order.status())}" th:text="${order.status().label}">Criada</span></p>
     </div>
-    <a class="btn secondary" th:href="@{/service-orders}">Voltar</a>
+    <div class="header-actions">
+      <a class="btn secondary" th:href="@{/service-orders/{id}/print(id=${order.id()})}" target="_blank" rel="noopener">Imprimir OS</a>
+      <a class="btn secondary" th:href="@{/service-orders}">Voltar</a>
+    </div>
   </div>
 
   <div class="totals">
