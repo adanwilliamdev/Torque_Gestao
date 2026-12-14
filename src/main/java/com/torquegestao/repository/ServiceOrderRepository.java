@@ -1,8 +1,10 @@
 package com.torquegestao.repository;
 
+import com.torquegestao.domain.PaymentStatus;
 import com.torquegestao.domain.ServiceOrder;
 import com.torquegestao.domain.ServiceOrderStatus;
 import jakarta.persistence.LockModeType;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -49,6 +51,22 @@ public interface ServiceOrderRepository extends JpaRepository<ServiceOrder, UUID
     Optional<ServiceOrder> findForUpdateById(@Param("id") UUID id);
 
     long countByStatusIn(Collection<ServiceOrderStatus> statuses);
+
+    /** OS com valor a receber (finalizadas e ainda não quitadas), da mais antiga para a mais nova por padrão. */
+    @EntityGraph(attributePaths = {"client", "vehicle", "mechanic"})
+    Page<ServiceOrder> findByStatusAndPaymentStatusNot(
+            ServiceOrderStatus status, PaymentStatus paymentStatus, Pageable pageable);
+
+    long countByStatusAndPaymentStatusNot(ServiceOrderStatus status, PaymentStatus paymentStatus);
+
+    /** Soma dos saldos em aberto das OS finalizadas; {@code null} quando não há nenhuma. */
+    @Query("""
+            select sum(o.totalAmount - o.paidAmount)
+            from ServiceOrder o
+            where o.status = com.torquegestao.domain.ServiceOrderStatus.FINALIZADA
+              and o.paymentStatus <> com.torquegestao.domain.PaymentStatus.PAGA
+            """)
+    BigDecimal sumReceivable();
 
     /** Pares (completedAt, totalAmount) das OS finalizadas desde {@code since}. */
     @Query("""
