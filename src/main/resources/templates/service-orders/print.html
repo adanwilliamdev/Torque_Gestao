@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Ordem de serviço ' + ${order.orderNumber()}">Ordem de serviço</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; padding: 24px; font-size: 13px; }
+    .sheet { max-width: 800px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 16px; }
+    header h1 { margin: 0; font-size: 20px; }
+    header .num { font-size: 18px; font-weight: bold; text-align: right; }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; margin: 18px 0 6px; border-bottom: 1px solid #999; padding-bottom: 3px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
+    .grid span { color: #555; }
+    p.box { margin: 0; min-height: 36px; white-space: pre-wrap; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #ccc; padding: 5px 6px; text-align: left; }
+    th.num, td.num { text-align: right; }
+    .totals { margin-top: 10px; margin-left: auto; width: 280px; }
+    .totals div { display: flex; justify-content: space-between; padding: 3px 0; }
+    .totals .grand { border-top: 2px solid #111; font-weight: bold; font-size: 15px; margin-top: 4px; padding-top: 6px; }
+    .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 56px; }
+    .signatures div { border-top: 1px solid #111; padding-top: 4px; text-align: center; color: #555; }
+    .actions { margin-bottom: 16px; }
+    .actions button, .actions a { font: inherit; padding: 6px 14px; margin-right: 8px; cursor: pointer; }
+    @media print { .actions { display: none; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+<div class="sheet">
+  <div class="actions">
+    <button type="button" onclick="window.print()">Imprimir</button>
+    <a th:href="@{/service-orders/{id}/billing(id=${order.id()})}">Voltar</a>
+  </div>
+
+  <header>
+    <div>
+      <h1>Torque Gestão</h1>
+      <div>Ordem de serviço</div>
+    </div>
+    <div>
+      <div class="num" th:text="${order.orderNumber()}">OS2026000001</div>
+      <div>Aberta em <span th:text="${@fmt.dateTime(order.createdAt())}">01/01/2026 10:00</span></div>
+      <div>Situação: <b th:text="${order.status().label}">Criada</b></div>
+    </div>
+  </header>
+
+  <h2>Cliente e veículo</h2>
+  <div class="grid">
+    <div><span>Cliente:</span> <b th:text="${order.clientName()}">Cliente</b></div>
+    <div><span>Veículo:</span> <b th:text="${order.vehicleInfo()}">Veículo</b></div>
+    <div><span>Mecânico:</span> <b th:text="${@fmt.dash(order.mechanicName())}">—</b></div>
+    <div><span>Finalizada em:</span> <b th:text="${@fmt.dateTime(order.completedAt())}">—</b></div>
+  </div>
+
+  <h2>Problema relatado</h2>
+  <p class="box" th:text="${@fmt.dash(order.reportedProblem())}">—</p>
+
+  <h2>Diagnóstico</h2>
+  <p class="box" th:text="${@fmt.dash(order.diagnosis())}">—</p>
+
+  <h2>Peças utilizadas</h2>
+  <table>
+    <thead>
+      <tr><th>Código</th><th>Peça</th><th class="num">Qtd.</th><th class="num">Valor unit.</th><th class="num">Subtotal</th></tr>
+    </thead>
+    <tbody>
+      <tr th:each="i : ${order.items()}">
+        <td th:text="${i.partCode()}">COD</td>
+        <td th:text="${i.partName()}">Peça</td>
+        <td class="num" th:text="${i.quantity()}">1</td>
+        <td class="num" th:text="${@fmt.currency(i.unitPrice())}">R$ 0,00</td>
+        <td class="num" th:text="${@fmt.currency(i.subtotal())}">R$ 0,00</td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(order.items())}"><td colspan="5">Nenhuma peça lançada</td></tr>
+    </tbody>
+  </table>
+
+  <div class="totals">
+    <div><span>Peças</span><span th:text="${@fmt.currency(order.partsAmount())}">R$ 0,00</span></div>
+    <div><span>Mão de obra</span><span th:text="${@fmt.currency(order.laborAmount())}">R$ 0,00</span></div>
+    <div class="grand"><span>Total</span><span th:text="${@fmt.currency(order.totalAmount())}">R$ 0,00</span></div>
+  </div>
+
+  <div class="signatures">
+    <div>Cliente</div>
+    <div>Responsável pela oficina</div>
+  </div>
+</div>
+</body>
+</html>
