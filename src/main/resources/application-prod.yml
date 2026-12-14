@@ -1,0 +1,27 @@
+# Perfil de produção: SPRING_PROFILES_ACTIVE=prod
+# A aplicação não inicia com segredos de desenvolvimento (ver ProductionSafetyCheck).
+server:
+  servlet:
+    session:
+      cookie:
+        # Exige HTTPS. Se terminar o TLS no proxy, mantenha true e configure FORWARD_HEADERS_STRATEGY=framework.
+        secure: ${SESSION_COOKIE_SECURE:true}
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+spring:
+  thymeleaf:
+    cache: true
+
+# Documentação da API desligada por padrão em produção; SWAGGER_ENABLED=true para liberar.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+
+logging:
+  level:
+    com.torquegestao: INFO
