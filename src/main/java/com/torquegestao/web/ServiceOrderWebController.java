@@ -21,6 +21,7 @@ import com.torquegestao.web.form.PaymentForm;
 import com.torquegestao.web.form.ServiceOrderForm;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -65,6 +66,17 @@ public class ServiceOrderWebController {
     public String list(@AuthenticationPrincipal AppUserDetails user, Model model) {
         model.addAttribute("orders", orders.listVisibleTo(user));
         return "service-orders/list";
+    }
+
+    /** Contas a receber: OS finalizadas com saldo em aberto, da mais antiga para a mais nova. */
+    @GetMapping("/receivables")
+    @PreAuthorize(Access.PAYMENT_READ)
+    public String receivables(Model model) {
+        var page = orders.receivables(PageRequest.of(0, 100));
+        model.addAttribute("orders", page.content());
+        model.addAttribute("totalElements", page.totalElements());
+        model.addAttribute("receivableTotal", orders.receivableTotal());
+        return "service-orders/receivables";
     }
 
     @GetMapping("/new")
@@ -125,6 +137,14 @@ public class ServiceOrderWebController {
     @PreAuthorize(Access.ORDER_BILLING)
     public String billing(@PathVariable UUID id, @AuthenticationPrincipal AppUserDetails user, Model model) {
         return billingView(model, orders.get(id, user), user);
+    }
+
+    /** Versão para impressão da OS (o navegador abre o diálogo de impressão / salvar em PDF). */
+    @GetMapping("/{id}/print")
+    @PreAuthorize(Access.ORDER_BILLING)
+    public String print(@PathVariable UUID id, @AuthenticationPrincipal AppUserDetails user, Model model) {
+        model.addAttribute("order", orders.get(id, user));
+        return "service-orders/print";
     }
 
     @PostMapping("/{id}/items")
