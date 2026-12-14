@@ -7,7 +7,7 @@ COPY src ./src
 RUN mvn -q -B -DskipTests package
 
 # ---- runtime ----
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 RUN useradd --system --uid 1001 torque
 WORKDIR /app
 # Usando o curinga *.jar para pegar o torque-gestao-3.0.0.jar ou qualquer outro nome que o Maven gerar
