@@ -3,6 +3,7 @@ package com.torquegestao.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.torquegestao.config.AppProperties;
+import com.torquegestao.domain.PaymentStatus;
 import com.torquegestao.domain.ServiceOrderStatus;
 import com.torquegestao.dto.DashboardStats;
 import com.torquegestao.dto.DashboardStats.MonthlyRevenue;
@@ -90,7 +91,9 @@ public class DashboardService {
                 parts.countLowStock(),
                 chart,
                 topMechanics(),
-                mostUsedParts());
+                mostUsedParts(),
+                receivableAmount(),
+                orders.countByStatusAndPaymentStatusNot(ServiceOrderStatus.FINALIZADA, PaymentStatus.PAGA));
         writeCache(stats);
         return stats;
     }
@@ -120,6 +123,11 @@ public class DashboardService {
                         MONTH_LABELS[m.getMonthValue() - 1],
                         totals.getOrDefault(m, BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)))
                 .toList();
+    }
+
+    private BigDecimal receivableAmount() {
+        BigDecimal total = orders.sumReceivable();
+        return (total == null ? BigDecimal.ZERO : total).setScale(2, RoundingMode.HALF_UP);
     }
 
     private List<TopMechanic> topMechanics() {
