@@ -87,7 +87,12 @@ public class AuthService {
         return toResponse(user, access, refresh);
     }
 
-    public LoginResponse refresh(RefreshTokenRequest data) {
+    public LoginResponse refresh(RefreshTokenRequest data, String clientIp) {
+        String refreshKey = "rl:refresh:" + (clientIp == null ? "unknown" : clientIp);
+        if (cache.hitRateLimit(
+                refreshKey, props.getRefreshRateLimitAttempts(), props.getLoginRateLimitWindowSeconds())) {
+            throw new TooManyRequestsException();
+        }
         String hash = hashRefreshToken(data.refreshToken());
         RefreshToken stored = refreshTokens.findByTokenHash(hash)
                 .orElseThrow(() -> new BusinessException("Refresh token inválido"));
@@ -117,6 +122,7 @@ public class AuthService {
     }
 
     public void createUserByAdmin(CreateUserRequest data) {
+        PasswordPolicy.validate(data.password());
         createUser(data.name(), data.email(), data.password(), data.role());
     }
 
