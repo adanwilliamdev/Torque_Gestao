@@ -24,6 +24,7 @@ public class AppProperties {
     private String corsAllowedOrigins = "http://localhost:8080";
     private int loginRateLimitAttempts = 10;
     private int loginRateLimitWindowSeconds = 60;
+    private int refreshRateLimitAttempts = 30;
     private int dashboardCacheTtlSeconds = 30;
     private Seed seed = new Seed();
 
