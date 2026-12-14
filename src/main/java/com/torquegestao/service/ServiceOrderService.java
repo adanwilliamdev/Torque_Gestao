@@ -2,6 +2,7 @@ package com.torquegestao.service;
 
 import com.torquegestao.domain.Mechanic;
 import com.torquegestao.domain.Part;
+import com.torquegestao.domain.PaymentStatus;
 import com.torquegestao.domain.Role;
 import com.torquegestao.domain.ServiceOrder;
 import com.torquegestao.domain.ServiceOrderItem;
@@ -90,6 +91,24 @@ public class ServiceOrderService {
                 Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<ServiceOrder> result = status == null ? orders.findAllBy(safe) : orders.findByStatus(status, safe);
         return PageResponse.from(result.map(ServiceOrderResponse::from));
+    }
+
+    /** Contas a receber: OS finalizadas com saldo em aberto, a mais antiga primeiro por padrão. */
+    @Transactional(readOnly = true)
+    public PageResponse<ServiceOrderResponse> receivables(Pageable pageable) {
+        Pageable safe = Pages.safe(
+                pageable, Set.of("completedAt", "orderNumber", "totalAmount"),
+                Sort.by(Sort.Direction.ASC, "completedAt"));
+        Page<ServiceOrder> result =
+                orders.findByStatusAndPaymentStatusNot(ServiceOrderStatus.FINALIZADA, PaymentStatus.PAGA, safe);
+        return PageResponse.from(result.map(ServiceOrderResponse::from));
+    }
+
+    /** Total em aberto de todas as contas a receber (não só da página exibida). */
+    @Transactional(readOnly = true)
+    public BigDecimal receivableTotal() {
+        BigDecimal total = orders.sumReceivable();
+        return total == null ? BigDecimal.ZERO : total;
     }
 
     /** Ordens atribuídas ao perfil de mecânico do usuário (vazio se ele não tiver perfil). */
