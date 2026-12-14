@@ -1,5 +1,6 @@
 # Infraestrutura local para desenvolvimento: PostgreSQL e Redis (opcional).
-# A aplicação roda na máquina com `mvn spring-boot:run`.
+# Por padrão a aplicação roda na máquina com `mvn spring-boot:run`.
+# Para subir TUDO em containers (inclusive a aplicação): `docker compose --profile app up --build`.
 services:
   db:
     image: postgres:16-alpine
@@ -26,6 +27,27 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Aplicação em container (opcional): só sobe com `--profile app`.
+  app:
+    profiles: ["app"]
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/torque
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      REDIS_HOST: redis
+      JWT_SECRET: ${JWT_SECRET:-torque-dev-jwt-secret-apenas-para-desenvolvimento-local}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+    ports:
+      - "8080:8080"
 
 volumes:
   pgdata:
