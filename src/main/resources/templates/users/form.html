@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(${editingId != null ? 'Editar usuário' : 'Novo usuário'}, ~{::main})}">
+<body>
+<main>
+  <div class="page-header">
+    <div><h1 th:text="${editingId != null} ? 'Editar usuário' : 'Novo usuário'">Novo usuário</h1></div>
+  </div>
+  <form class="card form-card" method="post" th:object="${form}"
+        th:action="${editingId != null} ? @{/users/{id}(id=${editingId})} : @{/users}">
+    <div class="alert error" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></div>
+    <div class="field">
+      <label for="name">Nome *</label>
+      <input id="name" type="text" th:field="*{name}" placeholder="Nome completo" autocomplete="off">
+      <span class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+    </div>
+    <div class="field" th:if="${editingId == null}">
+      <label for="email">E-mail *</label>
+      <input id="email" type="email" th:field="*{email}" placeholder="nome@oficina.com" autocomplete="off">
+      <span class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+    </div>
+    <div class="field" th:if="${editingId != null and target != null}">
+      <label>E-mail</label>
+      <input type="text" th:value="${target.email()}" disabled>
+    </div>
+    <div class="field">
+      <label for="role">Perfil *</label>
+      <select id="role" th:field="*{role}">
+        <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}">Perfil</option>
+      </select>
+      <span class="field-error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></span>
+    </div>
+    <div class="field" th:if="${editingId == null}">
+      <label for="password">Senha inicial *</label>
+      <input id="password" type="password" th:field="*{password}" autocomplete="new-password">
+      <span class="muted">Mínimo de 8 caracteres, com letras e números.</span>
+      <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+    </div>
+    <p class="muted" th:if="${editingId == null}">
+      Para usuários com perfil Mecânico, vincule a conta ao perfil do mecânico na tela de Mecânicos.
+    </p>
+    <div class="form-actions">
+      <a class="btn secondary" th:href="@{/users}">Cancelar</a>
+      <button class="btn" type="submit" th:text="${editingId != null} ? 'Atualizar' : 'Criar'">Criar</button>
+    </div>
+  </form>
+</main>
+</body>
+</html>
