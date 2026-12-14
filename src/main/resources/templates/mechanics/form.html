@@ -22,6 +22,14 @@
       <label for="phone">Telefone</label>
       <div class="input-icon"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg><input id="phone" type="text" th:field="*{phone}" placeholder="Ex: 11999999999 (DDD + número)" inputmode="tel"></div>
     </div>
+    <div class="field">
+      <label for="userId">Conta de acesso</label>
+      <select id="userId" th:field="*{userId}">
+        <option value="">Sem conta vinculada</option>
+        <option th:each="u : ${linkableUsers}" th:value="${u.id()}" th:text="${u.name() + ' (' + u.email() + ')'}">Usuário</option>
+      </select>
+      <span class="muted">Opcional. Lista contas com perfil Mecânico ainda não vinculadas; é o que permite ao mecânico ver as próprias OS.</span>
+    </div>
     <div class="form-actions">
       <a class="btn secondary" th:href="@{/mechanics}">Cancelar</a>
       <button class="btn" type="submit" th:text="${editingId != null} ? 'Atualizar' : 'Criar'">Criar</button>
