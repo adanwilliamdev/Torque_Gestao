@@ -14,7 +14,9 @@ public record DashboardStats(
         long lowStockItems,
         List<MonthlyRevenue> monthlyRevenueChart,
         List<TopMechanic> topMechanics,
-        List<MostUsedPart> mostUsedParts) {
+        List<MostUsedPart> mostUsedParts,
+        BigDecimal receivableAmount,
+        long receivableOrders) {
 
     public record MonthlyRevenue(String month, BigDecimal amount) {
     }
