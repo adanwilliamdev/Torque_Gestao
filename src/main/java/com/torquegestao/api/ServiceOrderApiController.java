@@ -67,6 +67,13 @@ public class ServiceOrderApiController {
         return orders.page(status, pageable);
     }
 
+    /** Contas a receber: OS finalizadas com saldo em aberto (mais antigas primeiro por padrão). */
+    @GetMapping("/receivables")
+    @PreAuthorize(Access.PAYMENT_READ)
+    public PageResponse<ServiceOrderResponse> receivables(@PageableDefault(size = 20) Pageable pageable) {
+        return orders.receivables(pageable);
+    }
+
     /** A listagem geral é negada ao MECHANIC; esta devolve só as ordens atribuídas a ele. */
     @GetMapping("/mine")
     @PreAuthorize(Access.MECHANIC_ONLY)
