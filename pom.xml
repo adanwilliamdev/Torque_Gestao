@@ -13,7 +13,7 @@
 
     <groupId>com.torquegestao</groupId>
     <artifactId>torque-gestao</artifactId>
-    <version>3.0.0</version>
+    <version>3.1.0</version>
     <name>Torque Gestão</name>
     <description>Sistema de gestão para oficinas mecânicas</description>
 
