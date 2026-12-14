@@ -40,6 +40,12 @@
         <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </a>
 
+    <a class="callout warn" th:href="@{/service-orders/receivables}" th:if="${stats.receivableOrders() > 0}">
+        <div class="stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></div>
+        <div><b><span th:text="${@fmt.currency(stats.receivableAmount())}">R$ 0,00</span> a receber</b><span><span th:text="${stats.receivableOrders()}">0</span> ordem(ns) finalizada(s) com saldo em aberto.</span></div>
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
+
     <div class="grid cols-2">
         <div class="card pad" th:with="noRevenue=${#lists.isEmpty(bars.?[percent() > 0])}">
             <div class="card-head">
