@@ -1,0 +1,41 @@
+# Changelog
+
+## 3.1.0
+
+### Novidades
+- **Gestão de usuários** (ADMIN): API `GET/PATCH /api/users`, `PATCH /api/users/{id}/status`,
+  `POST /api/users/{id}/reset-password` e tela `/users` (criar, editar nome/perfil, ativar/desativar,
+  redefinir senha).
+- **Troca da própria senha**: `POST /api/auth/change-password` e tela `/account/password`
+  (ícone de chave no rodapé do menu). Antes não havia como trocar a senha inicial gerada no seed.
+- **Contas a receber**: `GET /api/service-orders/receivables`, tela `/service-orders/receivables`
+  e aviso no dashboard com o total em aberto (OS finalizadas ainda não quitadas).
+- **Impressão da OS**: `/service-orders/{id}/print` (botão "Imprimir OS" no faturamento), pronta
+  para imprimir ou salvar em PDF pelo navegador.
+- **Vínculo mecânico ↔ conta** na tela de Mecânicos (campo "Conta de acesso"). Sem esse vínculo,
+  um usuário MECHANIC criado pela interface não enxergava nenhuma OS.
+- `docker compose --profile app up --build` sobe também a aplicação em container.
+
+### Segurança
+- Política única de senha (8+ caracteres, letras e números, máx. 72 bytes) na criação, troca e
+  redefinição. Antes o mínimo era 6.
+- Desativar conta, trocar ou redefinir senha **revoga todos os refresh tokens** do usuário.
+- Proteções contra lockout: ninguém desativa/rebaixa a si mesmo e o sistema sempre mantém ao menos
+  um ADMIN ativo.
+- Rate limit em `/api/auth/refresh` (`REFRESH_RATE_LIMIT_ATTEMPTS`).
+- Limpeza agendada de refresh tokens vencidos (`REFRESH_TOKEN_CLEANUP_INTERVAL`).
+- Perfil `prod`: recusa iniciar com segredo JWT padrão, senha de admin fraca ou dados de demo;
+  cookie de sessão `Secure`, Swagger desligado e erros sem detalhes.
+- Cabeçalhos `Referrer-Policy` e `Permissions-Policy` na interface web; cookie de sessão
+  `SameSite=Lax`.
+- `FORWARD_HEADERS_STRATEGY` configurável para o rate limit enxergar o IP real atrás de proxy.
+- Desligamento gracioso (`server.shutdown: graceful`).
+
+### Outros
+- Dependabot para Maven, GitHub Actions e Docker.
+- Removido `RegisterRequest` (DTO sem uso desde o fim do autocadastro).
+
+### Compatibilidade
+- `POST /api/auth/users` agora exige senha com 8+ caracteres, letras e números (antes: 6+).
+  Contas existentes não são afetadas.
+- `DashboardStats` ganhou `receivableAmount` e `receivableOrders` (campos novos, aditivo).
