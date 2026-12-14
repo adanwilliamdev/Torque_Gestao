@@ -408,3 +408,8 @@ dialog.modal .loading::before { content:""; display:block; width:24px; height:24
   .page-header h1 { font-size:1.35rem; }
   .toasts { right:12px; bottom:12px; }
 }
+
+/* Aviso de contas a receber (variante âmbar do callout) */
+.callout.warn { background:var(--warn-soft); border-color:color-mix(in srgb,var(--warn) 25%,transparent); color:var(--warn-ink); }
+.callout.warn:hover { border-color:color-mix(in srgb,var(--warn) 45%,transparent); }
+.callout.warn .stat-icon { background:rgba(180,120,0,.14); }
