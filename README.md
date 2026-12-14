@@ -39,11 +39,13 @@ O projeto foi desenvolvido para demonstrar conhecimentos práticos em **desenvol
 - 🚗 **Veículos:** associação de veículos aos respectivos proprietários.
 - 🔧 **Ordens de serviço:** abertura, atribuição a mecânicos e acompanhamento das etapas.
 - 🧾 **Orçamentos:** elaboração, aprovação e recusa de serviços propostos.
-- 💰 **Faturamento:** cálculo automático dos valores de peças e mão de obra.
+- 💰 **Faturamento:** cálculo automático dos valores de peças e mão de obra, com **impressão da OS**.
+- 🧮 **Contas a receber:** OS finalizadas com saldo em aberto, com aviso e total no dashboard.
 - 📦 **Estoque:** controle de entradas, saídas, saldos e movimentações.
 - 👨‍🔧 **Equipe técnica:** gerenciamento de mecânicos e acompanhamento das ordens atribuídas.
 - 📊 **Dashboard gerencial:** visualização de informações operacionais.
 - 🔐 **Controle de acesso:** permissões específicas para administradores, gerentes, recepcionistas e mecânicos.
+- 👤 **Gestão de contas:** administradores criam, editam, desativam usuários e redefinem senhas; cada usuário troca a própria senha.
 - 🛡️ **Segurança:** sessões protegidas por CSRF e API com JWT e refresh tokens rotativos.
 - 📚 **Documentação da API:** especificação OpenAPI e interface Swagger UI.
 
@@ -164,6 +166,11 @@ O controle de concorrência otimista protege o saldo contra atualizações simul
 - Formas aceitas: dinheiro, Pix, cartão de débito, cartão de crédito e transferência.
 - Registro e consulta: `ADMIN`, `MANAGER` e `RECEPTIONIST`. O mecânico não vê nem registra pagamentos.
 
+### Contas a receber e impressão
+
+- **A receber:** OS `FINALIZADA` com situação financeira `PENDENTE` ou `PARCIAL`, das mais antigas para as mais recentes. Tela em `/service-orders/receivables` e API em `GET /api/service-orders/receivables` (paginada; `ADMIN`, `MANAGER` e `RECEPTIONIST`). O dashboard exibe o total em aberto.
+- **Impressão:** `/service-orders/{id}/print` abre a OS (cliente, veículo, diagnóstico, peças, totais e linhas de assinatura) pronta para imprimir ou salvar em PDF pelo navegador.
+
 ### Histórico de status
 
 Toda abertura e mudança de status da OS (inclusive as causadas por decisão de orçamento) grava quem fez, de qual status para qual e quando, em `service_order_status_history`. A linha do tempo aparece na tela de faturamento e em `GET /api/service-orders/{id}/history`; o mecânico só enxerga o histórico das ordens atribuídas a ele.
@@ -184,7 +191,9 @@ O Torque Gestão implementa diferentes mecanismos de proteção para a interface
 - **JWT:** autenticação da API.
 - **Refresh tokens rotativos:** renovação da sessão com substituição dos tokens.
 - **CSRF:** proteção das operações da interface web.
-- **Rate limiting:** limitação de tentativas de login com Redis e script Lua atômico.
+- **Rate limiting:** limitação de tentativas de login e de renovação de token (`/api/auth/refresh`) com Redis e script Lua atômico.
+- **Higiene de sessões:** refresh tokens vencidos são removidos por rotina agendada; trocar/redefinir senha e desativar conta revogam as sessões.
+- **Cabeçalhos:** `X-Frame-Options`, `Referrer-Policy` e `Permissions-Policy` na interface web; cookie de sessão `HttpOnly` e `SameSite=Lax`.
 - **Configuração por ambiente:** segredos e parâmetros externos ao código-fonte.
 - **Validação de estados:** proteção das regras de negócio contra transições inválidas.
 
@@ -197,7 +206,22 @@ O Torque Gestão implementa diferentes mecanismos de proteção para a interface
 | `RECEPTIONIST` | Gestão de clientes e veículos, abertura de ordens e orçamentos, mão de obra, pagamentos e consulta de mecânicos. |
 | `MECHANIC` | Consulta e atualização das ordens atribuídas, incluindo o lançamento de peças (não altera mão de obra nem vê pagamentos). |
 
-O sistema não possui autocadastro. As contas são criadas por um administrador através do endpoint `POST /api/auth/users`.
+O sistema não possui autocadastro. As contas são criadas por um administrador pela tela **Usuários** (`/users`) ou pelo endpoint `POST /api/auth/users`.
+
+### Gestão de contas
+
+| Ação | Interface | API (perfil) |
+|---|---|---|
+| Listar / consultar usuários | `/users` | `GET /api/users`, `GET /api/users/{id}` (`ADMIN`) |
+| Editar nome e perfil | `/users/{id}/edit` | `PATCH /api/users/{id}` (`ADMIN`) |
+| Ativar / desativar | menu de ações em `/users` | `PATCH /api/users/{id}/status` (`ADMIN`) |
+| Redefinir a senha de alguém | `/users/{id}/password` | `POST /api/users/{id}/reset-password` (`ADMIN`) |
+| Trocar a própria senha | `/account/password` | `POST /api/auth/change-password` (autenticado) |
+
+- **Política de senha:** 8 a 72 bytes, com ao menos uma letra e um número (criação, troca e redefinição).
+- Desativar a conta, trocar ou redefinir a senha **encerra todas as sessões** do usuário (refresh tokens revogados).
+- **Proteções contra lockout:** ninguém desativa nem rebaixa a si mesmo, e o sistema sempre mantém pelo menos um `ADMIN` ativo.
+- Para usuários `MECHANIC`, vincule a conta ao perfil do mecânico em **Mecânicos → Conta de acesso**; sem o vínculo o mecânico não enxerga nenhuma OS.
 
 O perfil `MECHANIC` pode executar e finalizar os serviços atribuídos, mas não pode aprovar nem cancelar ordens de serviço.
 
@@ -213,6 +237,8 @@ A aplicação disponibiliza endpoints para autenticação, usuários, clientes, 
 | Swagger UI | `/api/swagger-ui` |
 | Especificação OpenAPI | `/api/openapi.json` |
 | Health check | `/api/health` |
+| Usuários (ADMIN) | `/api/users` |
+| Contas a receber | `/api/service-orders/receivables` |
 
 ### Paginação e filtros
 
@@ -274,6 +300,7 @@ A aplicação possui testes unitários e de integração para validar regras de 
 | Unitários | Regras das ordens, orçamentos (validade, valor x OS), pagamentos, histórico, cadastros inativos, cancelamentos, estornos e permissões | `mvn test` |
 | Integração | API, segurança por perfil, paginação e interface web | `mvn verify` |
 | Concorrência | Atualizações simultâneas de estoque | `mvn verify` |
+| Contas e segurança | Política de senha, regras de lockout, revogação de sessões, trava do perfil `prod` e limpeza de tokens | `mvn test` / `mvn verify` |
 
 **Tecnologias de teste:**
 - JUnit 5 e Mockito para testes unitários.
@@ -329,6 +356,24 @@ Na primeira inicialização, a aplicação cria um administrador inicial conform
 
 Consulte os arquivos `.env.example` e `docker-compose.yml` para conhecer as configurações disponíveis.
 
+### Aplicação também em container
+
+Para subir banco, Redis **e** a aplicação com um comando:
+
+```bash
+docker compose --profile app up --build
+```
+
+## 🏭 Produção
+
+Execute com `SPRING_PROFILES_ACTIVE=prod`. Nesse perfil a aplicação **se recusa a iniciar** se:
+
+- `JWT_SECRET` for o valor padrão de desenvolvimento;
+- `SEED_ADMIN_PASSWORD` for uma senha fraca conhecida;
+- `SEED_DEMO_DATA=true`.
+
+Além disso, o cookie de sessão passa a ser `Secure` (exige HTTPS), o Swagger fica desligado (`SWAGGER_ENABLED=true` para liberar) e as respostas de erro não expõem detalhes. Atrás de um proxy/balanceador de confiança, defina `FORWARD_HEADERS_STRATEGY=framework`; sem proxy, mantenha `none`.
+
 ## ⚙️ Configuração por variáveis de ambiente
 
 As configurações podem ser ajustadas sem alterar o código-fonte.
@@ -349,6 +394,12 @@ As configurações podem ser ajustadas sem alterar o código-fonte.
 | `SEED_DEMO_PASSWORD` | Vazio | Senha das contas fictícias (recepção, gerente, mecânicos). Vazio = aleatória, exibida uma vez no log. |
 | `APP_TIMEZONE` | `America/Sao_Paulo` | Fuso horário da aplicação. |
 | `BUDGET_EXPIRATION_INTERVAL` | `PT15M` | Intervalo (ISO-8601) da rotina que expira orçamentos vencidos. |
+| `REFRESH_RATE_LIMIT_ATTEMPTS` | `30` | Chamadas a `/api/auth/refresh` por IP na janela do rate limit. |
+| `REFRESH_TOKEN_CLEANUP_INTERVAL` | `PT6H` | Intervalo da limpeza de refresh tokens vencidos. |
+| `SPRING_PROFILES_ACTIVE` | vazio | Use `prod` em produção (ver abaixo). |
+| `SESSION_COOKIE_SECURE` | `false` (`true` em `prod`) | Cookie de sessão só trafega por HTTPS. |
+| `FORWARD_HEADERS_STRATEGY` | `none` | `framework` atrás de proxy confiável, para o rate limit ver o IP real. |
+| `SWAGGER_ENABLED` | `false` (só no perfil `prod`) | Liga o Swagger UI e o OpenAPI em produção. |
 
 O `JWT_SECRET` precisa ter pelo menos 32 bytes; o valor padrão serve apenas para desenvolvimento local.
 
