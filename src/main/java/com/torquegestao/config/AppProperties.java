@@ -24,6 +24,12 @@ public class AppProperties {
     private String corsAllowedOrigins = "http://localhost:8080";
     private int loginRateLimitAttempts = 10;
     private int loginRateLimitWindowSeconds = 60;
+    /** Limite de tentativas de login por IP (qualquer e-mail), na mesma janela: barra password spraying. */
+    private int loginIpRateLimitAttempts = 30;
+    /** Falhas de senha para um mesmo e-mail que disparam o bloqueio temporário da conta. */
+    private int loginLockoutMaxFailures = 5;
+    /** Duração do bloqueio temporário (e janela de contagem das falhas), em segundos. */
+    private int loginLockoutSeconds = 900;
     private int refreshRateLimitAttempts = 30;
     private int dashboardCacheTtlSeconds = 30;
     private Seed seed = new Seed();
