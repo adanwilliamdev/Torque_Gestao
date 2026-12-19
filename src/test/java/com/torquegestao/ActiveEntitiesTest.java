@@ -12,6 +12,7 @@ import com.torquegestao.exception.BusinessException;
 import com.torquegestao.repository.ClientRepository;
 import com.torquegestao.repository.MechanicRepository;
 import com.torquegestao.repository.VehicleRepository;
+import com.torquegestao.service.AuditService;
 import com.torquegestao.service.ClientService;
 import com.torquegestao.service.MechanicService;
 import com.torquegestao.service.VehicleService;
@@ -52,7 +53,7 @@ class ActiveEntitiesTest {
     void clienteInativoEhRecusado() {
         Client c = client(false);
         when(clients.findById(c.getId())).thenReturn(Optional.of(c));
-        ClientService service = new ClientService(clients, vehicles);
+        ClientService service = new ClientService(clients, vehicles, org.mockito.Mockito.mock(AuditService.class));
 
         BusinessException ex = assertThrows(BusinessException.class, () -> service.getActiveClient(c.getId()));
 
@@ -64,7 +65,7 @@ class ActiveEntitiesTest {
         Client c = client(true);
         when(clients.findById(c.getId())).thenReturn(Optional.of(c));
 
-        assertSame(c, new ClientService(clients, vehicles).getActiveClient(c.getId()));
+        assertSame(c, new ClientService(clients, vehicles, org.mockito.Mockito.mock(AuditService.class)).getActiveClient(c.getId()));
     }
 
     @Test
