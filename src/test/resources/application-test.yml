@@ -9,5 +9,7 @@ app:
   jwt:
     secret: segredo-de-teste-com-mais-de-32-caracteres-ok
   login-rate-limit-attempts: 5
+  # Os testes de integração fazem dezenas de logins a partir do mesmo IP
+  login-ip-rate-limit-attempts: 100000
   seed:
     enabled: false
