@@ -24,10 +24,12 @@ public class ClientService {
 
     private final ClientRepository clients;
     private final VehicleRepository vehicles;
+    private final AuditService audit;
 
-    public ClientService(ClientRepository clients, VehicleRepository vehicles) {
+    public ClientService(ClientRepository clients, VehicleRepository vehicles, AuditService audit) {
         this.clients = clients;
         this.vehicles = vehicles;
+        this.audit = audit;
     }
 
     public Client getClient(UUID id) {
@@ -80,18 +82,29 @@ public class ClientService {
         apply(client, data);
         client.setActive(true);
         clients.saveAndFlush(client);
+        audit.record(AuditService.CLIENT, client.getId(), "CREATE",
+                AuditService.changes().note("nome: " + client.getName()));
         return ClientResponse.from(client, 0);
     }
 
     public ClientResponse update(UUID id, ClientRequest data) {
         Client client = getClient(id);
+        // Dado pessoal (CPF, telefone, e-mail, endereço): o log diz que mudou, sem guardar o valor.
+        var changes = AuditService.changes()
+                .field("nome", client.getName(), data.name().trim())
+                .maskedField("cpf", client.getCpf(), Texts.blankToNull(data.cpf()))
+                .maskedField("telefone", client.getPhone(), Texts.blankToNull(data.phone()))
+                .maskedField("email", client.getEmail(), Texts.blankToNull(data.email()))
+                .maskedField("endereço", client.getAddress(), Texts.blankToNull(data.address()));
         apply(client, data);
         clients.saveAndFlush(client);
+        audit.recordUpdate(AuditService.CLIENT, id, changes);
         return ClientResponse.from(client, (int) vehicles.countByClientId(id));
     }
 
     public void setActive(UUID id, boolean active) {
         getClient(id).setActive(active);
+        audit.record(AuditService.CLIENT, id, active ? "ACTIVATE" : "DEACTIVATE");
     }
 
     private static void apply(Client client, ClientRequest data) {
