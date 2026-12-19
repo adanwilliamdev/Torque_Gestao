@@ -7,15 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <script>
-        (function () {
-            try {
-                var t = localStorage.getItem('torque-theme');
-                if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                document.documentElement.setAttribute('data-theme', t);
-            } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
-        })();
-    </script>
+    <script th:src="@{/js/theme-init.js}"></script>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <script th:src="@{/js/app.js}" defer></script>
 </head>
@@ -42,6 +34,7 @@
             <p class="muted" style="margin:6px 0 24px">Acesse o painel de gestão da sua oficina.</p>
             <div class="alert error" role="alert" th:if="${param.error}">Email ou senha inválidos</div>
             <div class="alert error" role="alert" th:if="${param.rate}">Muitas tentativas. Aguarde um instante e tente novamente.</div>
+            <div class="alert error" role="alert" th:if="${param.locked}">Conta temporariamente bloqueada por excesso de tentativas. Tente novamente em alguns minutos.</div>
             <div class="alert success" role="status" th:if="${param.logout}">Você saiu do sistema.</div>
             <form th:action="@{/login}" method="post">
                 <div class="field">
