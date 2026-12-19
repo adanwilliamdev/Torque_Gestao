@@ -191,9 +191,11 @@ O Torque Gestão implementa diferentes mecanismos de proteção para a interface
 - **JWT:** autenticação da API.
 - **Refresh tokens rotativos:** renovação da sessão com substituição dos tokens.
 - **CSRF:** proteção das operações da interface web.
-- **Rate limiting:** limitação de tentativas de login e de renovação de token (`/api/auth/refresh`) com Redis e script Lua atômico.
+- **Rate limiting:** limitação de tentativas de login e de renovação de token (`/api/auth/refresh`) com Redis e script Lua atômico. Sem Redis, os contadores passam a ser em memória (Caffeine), então o login nunca fica sem proteção.
+- **Força bruta e password spraying:** limite por IP + e-mail, limite só por IP e bloqueio temporário da conta após várias senhas erradas (`LOGIN_*` abaixo).
+- **Auditoria:** `audit_log` registra quem alterou usuários/perfis, preços de peças e clientes; consulta em `GET /api/audit` (ADMIN).
 - **Higiene de sessões:** refresh tokens vencidos são removidos por rotina agendada; trocar/redefinir senha e desativar conta revogam as sessões.
-- **Cabeçalhos:** `X-Frame-Options`, `Referrer-Policy` e `Permissions-Policy` na interface web; cookie de sessão `HttpOnly` e `SameSite=Lax`.
+- **Cabeçalhos:** `Content-Security-Policy` (scripts só de origem própria), `X-Frame-Options`, `Referrer-Policy` e `Permissions-Policy` na interface web; cookie de sessão `HttpOnly` e `SameSite=Lax`.
 - **Configuração por ambiente:** segredos e parâmetros externos ao código-fonte.
 - **Validação de estados:** proteção das regras de negócio contra transições inválidas.
 
@@ -385,6 +387,11 @@ As configurações podem ser ajustadas sem alterar o código-fonte.
 | `DB_PASSWORD` | `postgres` | Senha do banco. |
 | `REDIS_HOST` | `localhost` | Endereço do Redis. |
 | `REDIS_PORT` | `6379` | Porta do Redis. |
+| `REDIS_PASSWORD` | `torque-redis-dev` | Senha do Redis (o docker-compose sobe o Redis com ela). |
+| `LOGIN_RATE_LIMIT_ATTEMPTS` | `10` | Tentativas de login por IP + e-mail na janela. |
+| `LOGIN_IP_RATE_LIMIT_ATTEMPTS` | `30` | Tentativas de login por IP (qualquer e-mail) na janela. |
+| `LOGIN_LOCKOUT_MAX_FAILURES` | `5` | Senhas erradas para o mesmo e-mail que bloqueiam a conta temporariamente. |
+| `LOGIN_LOCKOUT_SECONDS` | `900` | Duração do bloqueio temporário da conta. |
 | `JWT_SECRET` | Placeholder apenas para desenvolvimento | Segredo de assinatura dos tokens. |
 | `JWT_EXPIRATION_MS` | `900000` | Validade do access token, em milissegundos. |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:8080` | Origens autorizadas para a API. |
