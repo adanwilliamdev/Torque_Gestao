@@ -28,11 +28,17 @@ public class UserService {
     private final UserRepository users;
     private final RefreshTokenRepository refreshTokens;
     private final PasswordEncoder encoder;
+    private final AuditService audit;
 
-    public UserService(UserRepository users, RefreshTokenRepository refreshTokens, PasswordEncoder encoder) {
+    public UserService(
+            UserRepository users,
+            RefreshTokenRepository refreshTokens,
+            PasswordEncoder encoder,
+            AuditService audit) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.encoder = encoder;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -63,9 +69,13 @@ public class UserService {
                 assertAnotherActiveAdmin();
             }
         }
+        var changes = AuditService.changes()
+                .field("nome", user.getName(), name.trim())
+                .field("perfil", user.getRole(), role);
         user.setName(name.trim());
         user.setRole(role);
         users.saveAndFlush(user);
+        audit.recordUpdate(AuditService.USER, id, changes);
         return UserResponse.from(user);
     }
 
@@ -84,6 +94,7 @@ public class UserService {
         }
         user.setActive(active);
         users.saveAndFlush(user);
+        audit.record(AuditService.USER, id, active ? "ACTIVATE" : "DEACTIVATE");
         if (!active) {
             refreshTokens.revokeAllByUserId(id);
         }
@@ -97,6 +108,7 @@ public class UserService {
         user.setPasswordHash(encoder.encode(newPassword));
         users.saveAndFlush(user);
         refreshTokens.revokeAllByUserId(id);
+        audit.record(AuditService.USER, id, "PASSWORD_RESET");
     }
 
     public void changeOwnPassword(UUID userId, String currentPassword, String newPassword) {
@@ -114,6 +126,7 @@ public class UserService {
         user.setPasswordHash(encoder.encode(newPassword));
         users.saveAndFlush(user);
         refreshTokens.revokeAllByUserId(userId);
+        audit.record(AuditService.USER, userId, "PASSWORD_CHANGE");
     }
 
     private User getUser(UUID id) {
