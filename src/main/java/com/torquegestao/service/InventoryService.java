@@ -31,10 +31,12 @@ public class InventoryService {
 
     private final PartRepository parts;
     private final InventoryMovementRepository movements;
+    private final AuditService audit;
 
-    public InventoryService(PartRepository parts, InventoryMovementRepository movements) {
+    public InventoryService(PartRepository parts, InventoryMovementRepository movements, AuditService audit) {
         this.parts = parts;
         this.movements = movements;
+        this.audit = audit;
     }
 
     public Part getPart(UUID id) {
@@ -80,6 +82,11 @@ public class InventoryService {
         part.setMinimumStock(data.minimumStockOrDefault());
         part.setActive(true);
         parts.saveAndFlush(part);
+        audit.record(AuditService.PART, part.getId(), "CREATE", AuditService.changes()
+                .note("código: " + part.getCode())
+                .note("nome: " + part.getName())
+                .note("preço de compra: " + part.getPurchasePrice())
+                .note("preço de venda: " + part.getSalePrice()));
 
         record(part, MovementType.ENTRADA, data.stockQuantity(), 0, data.stockQuantity(),
                 "Cadastro inicial", null, userId);
@@ -92,6 +99,13 @@ public class InventoryService {
         if (!part.getCode().equals(code)) {
             assertCodeFree(code);
         }
+        var changes = AuditService.changes()
+                .field("nome", part.getName(), data.name().trim())
+                .field("código", part.getCode(), code)
+                .field("fabricante", part.getManufacturer(), Texts.blankToNull(data.manufacturer()))
+                .field("preço de compra", part.getPurchasePrice(), data.purchasePrice())
+                .field("preço de venda", part.getSalePrice(), data.salePrice())
+                .field("estoque mínimo", part.getMinimumStock(), data.minimumStockOrDefault());
         // O estoque só muda por movimentações (entrada/saída), nunca por edição do cadastro.
         part.setName(data.name().trim());
         part.setCode(code);
@@ -100,11 +114,13 @@ public class InventoryService {
         part.setSalePrice(data.salePrice());
         part.setMinimumStock(data.minimumStockOrDefault());
         parts.saveAndFlush(part);
+        audit.recordUpdate(AuditService.PART, id, changes);
         return PartResponse.from(part);
     }
 
     public void deactivate(UUID id) {
         getPart(id).setActive(false);
+        audit.record(AuditService.PART, id, "DEACTIVATE");
     }
 
     public void addStock(UUID partId, int quantity, String reason, UUID userId, String referenceId) {
