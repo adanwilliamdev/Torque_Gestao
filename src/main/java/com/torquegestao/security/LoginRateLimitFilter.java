@@ -1,24 +1,24 @@
 package com.torquegestao.security;
 
-import com.torquegestao.config.AppProperties;
-import com.torquegestao.service.CacheService;
+import com.torquegestao.service.LoginAttemptService;
+import com.torquegestao.service.LoginAttemptService.Verdict;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.Locale;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Limita tentativas do formulário de login (por IP + e-mail), via Redis (fail-open). */
+/**
+ * Protege o formulário de login: limite por IP, por IP + e-mail e bloqueio temporário da conta
+ * (ver {@link LoginAttemptService}). Funciona com ou sem Redis.
+ */
 public class LoginRateLimitFilter extends OncePerRequestFilter {
 
-    private final CacheService cache;
-    private final AppProperties props;
+    private final LoginAttemptService attempts;
 
-    public LoginRateLimitFilter(CacheService cache, AppProperties props) {
-        this.cache = cache;
-        this.props = props;
+    public LoginRateLimitFilter(LoginAttemptService attempts) {
+        this.attempts = attempts;
     }
 
     @Override
@@ -31,12 +31,13 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(
             HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String email = request.getParameter("email");
-        String key = "rl:login:" + request.getRemoteAddr() + ":"
-                + (email == null ? "" : email.toLowerCase(Locale.ROOT));
-        if (cache.hitRateLimit(
-                key, props.getLoginRateLimitAttempts(), props.getLoginRateLimitWindowSeconds())) {
+        Verdict verdict = attempts.check(request.getRemoteAddr(), request.getParameter("email"));
+        if (verdict == Verdict.RATE_LIMITED) {
             response.sendRedirect(request.getContextPath() + "/login?rate");
+            return;
+        }
+        if (verdict == Verdict.LOCKED) {
+            response.sendRedirect(request.getContextPath() + "/login?locked");
             return;
         }
         chain.doFilter(request, response);
