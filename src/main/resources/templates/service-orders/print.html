@@ -27,11 +27,12 @@
     .actions button, .actions a { font: inherit; padding: 6px 14px; margin-right: 8px; cursor: pointer; }
     @media print { .actions { display: none; } body { padding: 0; } }
   </style>
+  <script th:src="@{/js/print.js}" defer></script>
 </head>
 <body>
 <div class="sheet">
   <div class="actions">
-    <button type="button" onclick="window.print()">Imprimir</button>
+    <button type="button" data-print>Imprimir</button>
     <a th:href="@{/service-orders/{id}/billing(id=${order.id()})}">Voltar</a>
   </div>
 
