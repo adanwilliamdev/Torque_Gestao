@@ -1,5 +1,25 @@
 # Changelog
 
+## Não lançado
+
+### Segurança
+- **Rate limit sem Redis:** os contadores de login e refresh passam a contar em memória (Caffeine)
+  quando o Redis está fora do ar ou não foi configurado, em vez de liberar tudo (fail-open).
+- **Password spraying:** novo limite só por IP (`LOGIN_IP_RATE_LIMIT_ATTEMPTS`, padrão 30 por janela)
+  além do limite por IP + e-mail.
+- **Bloqueio temporário por conta:** após `LOGIN_LOCKOUT_MAX_FAILURES` (5) senhas erradas para o mesmo
+  e-mail, o login é recusado por `LOGIN_LOCKOUT_SECONDS` (900), de qualquer IP. Vale também para
+  e-mails inexistentes, para não revelar quais contas existem. Web (`/login?locked`) e API (429).
+- **Content-Security-Policy** na interface web: `script-src 'self'` (sem inline/eval), `object-src 'none'`,
+  `frame-ancestors 'none'`, `form-action 'self'`. O script de tema e o botão Imprimir saíram do HTML
+  para `theme-init.js` e `print.js`.
+- **docker-compose:** Postgres e Redis publicados só em `127.0.0.1`; Redis com senha (`REDIS_PASSWORD`,
+  padrão de desenvolvimento `torque-redis-dev`, também o novo padrão do `application.yml`).
+- **Auditoria:** tabela `audit_log` (migração V3) com autor, ação e antes → depois para usuários
+  (criação, nome/perfil, ativação, troca/redefinição de senha), peças (preços, código, estoque mínimo)
+  e clientes. Dados pessoais do cliente (CPF, telefone, e-mail, endereço) registram só "alterado".
+  Consulta em `GET /api/audit` (ADMIN).
+
 ## 3.1.0
 
 ### Novidades
