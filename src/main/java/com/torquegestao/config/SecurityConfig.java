@@ -6,7 +6,7 @@ import com.torquegestao.security.JwtAuthenticationFilter;
 import com.torquegestao.security.JwtService;
 import com.torquegestao.security.LoginRateLimitFilter;
 import com.torquegestao.security.SessionUserRefreshFilter;
-import com.torquegestao.service.CacheService;
+import com.torquegestao.service.LoginAttemptService;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,7 +20,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -44,6 +46,24 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    /**
+     * Política de conteúdo da interface web. Scripts só de origem própria (sem inline nem eval): é
+     * isso que contém um eventual XSS. {@code style-src} ainda aceita estilos inline porque os
+     * templates usam {@code style=""} (alturas das barras do dashboard, cores dos avatares); as
+     * fontes vêm do Google Fonts.
+     */
+    static final String CONTENT_SECURITY_POLICY = String.join("; ",
+            "default-src 'self'",
+            "script-src 'self'",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "font-src 'self' https://fonts.gstatic.com",
+            "img-src 'self' data:",
+            "connect-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'none'");
 
     @Bean
     PasswordEncoder passwordEncoder() {
@@ -108,8 +128,15 @@ public class SecurityConfig {
     @Bean
     @Order(2)
     SecurityFilterChain webChain(
-            HttpSecurity http, UserRepository users, CacheService cache, AppProperties props)
+            HttpSecurity http, UserRepository users, LoginAttemptService loginAttempts)
             throws Exception {
+        // Mesmo comportamento do antigo defaultSuccessUrl("/", true) / failureUrl("/login?error"),
+        // mas contando falhas e sucessos por conta para o bloqueio temporário.
+        var onSuccess = new SavedRequestAwareAuthenticationSuccessHandler();
+        onSuccess.setDefaultTargetUrl("/");
+        onSuccess.setAlwaysUseDefaultTargetUrl(true);
+        var onFailure = new SimpleUrlAuthenticationFailureHandler("/login?error");
+
         http.authorizeHttpRequests(a -> a
                         .requestMatchers(
                                 "/login", "/css/**", "/js/**", "/images/**", "/favicon.ico",
@@ -122,18 +149,25 @@ public class SecurityConfig {
                         .loginProcessingUrl("/login")
                         .usernameParameter("email")
                         .passwordParameter("password")
-                        .defaultSuccessUrl("/", true)
-                        .failureUrl("/login?error")
+                        .successHandler((request, response, authentication) -> {
+                            loginAttempts.recordSuccess(request.getParameter("email"));
+                            onSuccess.onAuthenticationSuccess(request, response, authentication);
+                        })
+                        .failureHandler((request, response, exception) -> {
+                            loginAttempts.recordFailure(request.getParameter("email"));
+                            onFailure.onAuthenticationFailure(request, response, exception);
+                        })
                         .permitAll())
                 .logout(l -> l.logoutUrl("/logout").logoutSuccessUrl("/login?logout"))
                 .headers(h -> h
                         .frameOptions(f -> f.deny())
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
                         .addHeaderWriter(new StaticHeadersWriter(
                                 "Referrer-Policy", "strict-origin-when-cross-origin"))
                         .addHeaderWriter(new StaticHeadersWriter(
                                 "Permissions-Policy", "camera=(), microphone=(), geolocation=()")))
                 .addFilterBefore(
-                        new LoginRateLimitFilter(cache, props),
+                        new LoginRateLimitFilter(loginAttempts),
                         UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new SessionUserRefreshFilter(users), AuthorizationFilter.class);
         return http.build();
