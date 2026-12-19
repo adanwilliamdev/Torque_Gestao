@@ -122,7 +122,8 @@ class ReceivablesAndPrintIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(order.orderNumber())))
                 .andExpect(content().string(containsString("Cliente A Receber")))
-                .andExpect(content().string(containsString("window.print()")));
+                .andExpect(content().string(containsString("data-print")))
+                .andExpect(content().string(containsString("/js/print.js")));
     }
 
     @Test
