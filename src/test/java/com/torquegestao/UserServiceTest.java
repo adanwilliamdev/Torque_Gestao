@@ -15,6 +15,7 @@ import com.torquegestao.exception.BusinessException;
 import com.torquegestao.exception.NotFoundException;
 import com.torquegestao.repository.RefreshTokenRepository;
 import com.torquegestao.repository.UserRepository;
+import com.torquegestao.service.AuditService;
 import com.torquegestao.service.UserService;
 import java.util.Optional;
 import java.util.UUID;
@@ -41,7 +42,7 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new UserService(users, refreshTokens, encoder);
+        service = new UserService(users, refreshTokens, encoder, org.mockito.Mockito.mock(AuditService.class));
     }
 
     private User user(Role role, boolean active) {
