@@ -42,6 +42,8 @@ public class AuthService {
     private final PasswordEncoder encoder;
     private final JwtService jwt;
     private final CacheService cache;
+    private final LoginAttemptService loginAttempts;
+    private final AuditService audit;
     private final AppProperties props;
 
     /**
@@ -56,22 +58,25 @@ public class AuthService {
             PasswordEncoder encoder,
             JwtService jwt,
             CacheService cache,
+            LoginAttemptService loginAttempts,
+            AuditService audit,
             AppProperties props) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.encoder = encoder;
         this.jwt = jwt;
         this.cache = cache;
+        this.loginAttempts = loginAttempts;
+        this.audit = audit;
         this.props = props;
         this.dummyHash = encoder.encode(UUID.randomUUID().toString());
     }
 
     public LoginResponse login(LoginRequest data, String clientIp) {
-        String rateKey = "rl:login:" + (clientIp == null ? "unknown" : clientIp) + ":"
-                + data.email().toLowerCase();
-        if (cache.hitRateLimit(
-                rateKey, props.getLoginRateLimitAttempts(), props.getLoginRateLimitWindowSeconds())) {
-            throw new TooManyRequestsException();
+        switch (loginAttempts.check(clientIp, data.email())) {
+            case RATE_LIMITED -> throw new TooManyRequestsException();
+            case LOCKED -> throw new TooManyRequestsException(TooManyRequestsException.LOCKED_MESSAGE);
+            case ALLOWED -> { }
         }
 
         User user = users.findByEmail(data.email()).orElse(null);
@@ -79,8 +84,10 @@ public class AuthService {
         // usuário para que o tempo de resposta também não revele isso.
         boolean passwordOk = verifyPassword(data.password(), user == null ? null : user.getPasswordHash());
         if (user == null || !user.isActive() || !passwordOk) {
+            loginAttempts.recordFailure(data.email());
             throw new UnauthorizedException("Email ou senha inválidos");
         }
+        loginAttempts.recordSuccess(data.email());
 
         String access = jwt.createAccessToken(user.getId(), user.getEmail());
         String refresh = issueRefreshToken(user.getId());
@@ -137,7 +144,10 @@ public class AuthService {
         user.setPasswordHash(encoder.encode(password));
         user.setRole(role);
         user.setActive(true);
-        return users.saveAndFlush(user);
+        users.saveAndFlush(user);
+        audit.record(AuditService.USER, user.getId(), "CREATE",
+                AuditService.changes().note("email: " + email).note("perfil: " + role));
+        return user;
     }
 
     private boolean verifyPassword(String raw, String hash) {
